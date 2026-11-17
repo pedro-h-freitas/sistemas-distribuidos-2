@@ -5,7 +5,7 @@ from fastapi import Depends
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 
-from app.config import settings
+from backend.app.core.config import settings
 
 # O engine é criado uma única vez e mantém o pool de conexões.
 engine = create_engine(settings.database_url, pool_pre_ping=True)

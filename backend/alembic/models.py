@@ -1,1 +1,1 @@
-from app.models import Base
+from backend.app.core.models import Base
