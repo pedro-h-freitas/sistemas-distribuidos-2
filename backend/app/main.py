@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from .core.api_router import api_router
 from .core.config import settings
 
 app = FastAPI()
@@ -15,6 +16,7 @@ app.add_middleware(
 )
 
 
-@app.get("/")
-def root():
-    return {"message": "Laboratório distribuído funcionando!"}
+app.include_router(
+    api_router,
+    prefix="/api/v1",
+)
