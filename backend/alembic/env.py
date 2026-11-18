@@ -2,9 +2,11 @@ from logging.config import fileConfig
 
 from sqlalchemy import create_engine, pool
 
-from .models import Base
 from alembic import context
-from backend.app.core.config import settings
+from app.core.config import settings
+from app.core.models import Base
+from app.domains.auth.models import AuthSession  # noqa: F401
+from app.domains.users.models import AppUser  # noqa: F401
 
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
