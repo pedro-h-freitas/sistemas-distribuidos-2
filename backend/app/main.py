@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.exceptions_handlers import register_exception_handlers
+
 from .core.api_router import api_router
 from .core.config import settings
 
@@ -18,6 +20,9 @@ app.add_middleware(
     allow_methods="*",
     allow_headers=["Content-Type"],
 )
+
+
+register_exception_handlers(app)
 
 
 app.include_router(
