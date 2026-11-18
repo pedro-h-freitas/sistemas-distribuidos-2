@@ -4,7 +4,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from .core.api_router import api_router
 from .core.config import settings
 
-app = FastAPI()
+app = FastAPI(
+    title="Locadora API",
+    description="API do sistema de locadora.",
+    version="0.1.0",
+)
 
 
 app.add_middleware(
