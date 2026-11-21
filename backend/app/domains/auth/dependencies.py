@@ -48,10 +48,22 @@ def get_current_user(
 CurrentUser = Annotated[AppUser, Depends(get_current_user)]
 
 
-def require_employee(user: CurrentUser) -> AppUser:
-    if user.role != UserRole.EMPLOYEE:
-        raise InsufficientPermissionsError()
-    return user
+def require_role(*roles: UserRole):
+    def dependency(user: CurrentUser) -> AppUser:
+        if user.role not in roles:
+            raise InsufficientPermissionsError()
+
+        return user
+
+    return dependency
 
 
-Employee = Annotated[AppUser, Depends(require_employee)]
+Customer = Annotated[
+    AppUser,
+    Depends(require_role(UserRole.CUSTOMER)),
+]
+
+Employee = Annotated[
+    AppUser,
+    Depends(require_role(UserRole.EMPLOYEE)),
+]
