@@ -1,4 +1,3 @@
-
 import pytest
 from fastapi.security import HTTPAuthorizationCredentials
 

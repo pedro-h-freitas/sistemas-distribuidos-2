@@ -8,9 +8,13 @@ from sqlalchemy.exc import IntegrityError
 from app.domains.movies.enums import MovieCopyStatus
 from app.domains.movies.models import MovieCopy
 from app.domains.rentals.exceptions import (
-    ActiveRentalExistsError, DuplicateRentalCopiesError, RentalAccessDeniedError,
-    RentalAlreadyReturnedError, RentalCopyNotFoundError,
-    RentalCopyUnavailableError, RentalNotFoundError,
+    ActiveRentalExistsError,
+    DuplicateRentalCopiesError,
+    RentalAccessDeniedError,
+    RentalAlreadyReturnedError,
+    RentalCopyNotFoundError,
+    RentalCopyUnavailableError,
+    RentalNotFoundError,
 )
 from app.domains.rentals.models import Rental, RentalItem
 from app.domains.rentals.schemas import RentalCreate
@@ -26,10 +30,13 @@ def service(db_mock):
 
 
 def rental_for(actor, *, active=True, ids=None):
-    return Rental(id=uuid4(), user_id=actor.id,
-                  rented_at=datetime.now(UTC),
-                  returned_at=None if active else datetime.now(UTC),
-                  items=[RentalItem(id=uuid4(), copy_id=x) for x in (ids or [])])
+    return Rental(
+        id=uuid4(),
+        user_id=actor.id,
+        rented_at=datetime.now(UTC),
+        returned_at=None if active else datetime.now(UTC),
+        items=[RentalItem(id=uuid4(), copy_id=x) for x in (ids or [])],
+    )
 
 
 def test_get_success(service):
@@ -45,11 +52,14 @@ def test_get_missing(service):
         service.get(uuid4())
 
 
-@pytest.mark.parametrize('role,owner,allowed', [
-    (UserRole.CUSTOMER, True, True),
-    (UserRole.CUSTOMER, False, False),
-    (UserRole.EMPLOYEE, False, True),
-])
+@pytest.mark.parametrize(
+    "role,owner,allowed",
+    [
+        (UserRole.CUSTOMER, True, True),
+        (UserRole.CUSTOMER, False, False),
+        (UserRole.EMPLOYEE, False, True),
+    ],
+)
 def test_actor_authorization(service, user_factory, role, owner, allowed):
     actor = user_factory(role=role)
     rental = Rental(id=uuid4(), user_id=actor.id if owner else uuid4())
@@ -105,10 +115,14 @@ def test_create_rejects_missing_copies(service, db_mock, user_factory):
     db_mock.commit.assert_not_called()
 
 
-@pytest.mark.parametrize('status', [MovieCopyStatus.RENTED, MovieCopyStatus.MAINTENANCE])
+@pytest.mark.parametrize(
+    "status", [MovieCopyStatus.RENTED, MovieCopyStatus.MAINTENANCE]
+)
 def test_create_rejects_unavailable_copies(service, db_mock, user_factory, status):
     service.repo.get_active_by_user.return_value = None
-    service.repo.get_copies_for_update.return_value = [MovieCopy(id=uuid4(), status=status)]
+    service.repo.get_copies_for_update.return_value = [
+        MovieCopy(id=uuid4(), status=status)
+    ]
     with pytest.raises(RentalCopyUnavailableError):
         service.create(RentalCreate(copy_ids=[uuid4()]), user_factory())
     db_mock.rollback.assert_called_once()
@@ -116,17 +130,22 @@ def test_create_rejects_unavailable_copies(service, db_mock, user_factory, statu
 
 
 def integrity_error(constraint=None):
-    orig = Exception('constraint violated')
+    orig = Exception("constraint violated")
     orig.diag = Mock(constraint_name=constraint)
-    return IntegrityError('INSERT', {}, orig)
+    return IntegrityError("INSERT", {}, orig)
 
 
-@pytest.mark.parametrize('constraint,expected', [
-    ('uq_rentals_active_user', ActiveRentalExistsError),
-    ('other_constraint', IntegrityError),
-    (None, IntegrityError),
-])
-def test_create_integrity_error_mapping(service, db_mock, user_factory, constraint, expected):
+@pytest.mark.parametrize(
+    "constraint,expected",
+    [
+        ("uq_rentals_active_user", ActiveRentalExistsError),
+        ("other_constraint", IntegrityError),
+        (None, IntegrityError),
+    ],
+)
+def test_create_integrity_error_mapping(
+    service, db_mock, user_factory, constraint, expected
+):
     service.repo.lock_user.side_effect = integrity_error(constraint)
     with pytest.raises(expected):
         service.create(RentalCreate(copy_ids=[uuid4()]), user_factory())
@@ -134,7 +153,7 @@ def test_create_integrity_error_mapping(service, db_mock, user_factory, constrai
 
 
 def test_create_other_exception_rolls_back(service, db_mock, user_factory):
-    service.repo.lock_user.side_effect = RuntimeError('failure')
+    service.repo.lock_user.side_effect = RuntimeError("failure")
     with pytest.raises(RuntimeError):
         service.create(RentalCreate(copy_ids=[uuid4()]), user_factory())
     db_mock.rollback.assert_called_once()
@@ -156,9 +175,9 @@ def test_active_mine(service, user_factory):
 
 def test_list_all_passes_status(service):
     service.repo.list.return_value = ([], 0)
-    page = service.list_all(page=1, page_size=15, status='returned')
+    page = service.list_all(page=1, page_size=15, status="returned")
     assert page.items == [] and page.total == 0
-    service.repo.list.assert_called_once_with(page=1, page_size=15, status='returned')
+    service.repo.list.assert_called_once_with(page=1, page_size=15, status="returned")
 
 
 def test_return_success_releases_copies(service, db_mock, user_factory):
@@ -189,29 +208,34 @@ def test_return_unauthorized_rejected_before_lock(service, db_mock, user_factory
     db_mock.rollback.assert_not_called()
 
 
-@pytest.mark.parametrize('case,expected', [
-    ('missing', RentalNotFoundError),
-    ('owner_changed', RentalAccessDeniedError),
-    ('already_returned', RentalAlreadyReturnedError),
-    ('missing_copy', RentalCopyNotFoundError),
-    ('copy_unavailable', RentalCopyUnavailableError),
-])
-def test_return_invalid_rechecks_locked_state(service, db_mock, user_factory, case, expected):
+@pytest.mark.parametrize(
+    "case,expected",
+    [
+        ("missing", RentalNotFoundError),
+        ("owner_changed", RentalAccessDeniedError),
+        ("already_returned", RentalAlreadyReturnedError),
+        ("missing_copy", RentalCopyNotFoundError),
+        ("copy_unavailable", RentalCopyUnavailableError),
+    ],
+)
+def test_return_invalid_rechecks_locked_state(
+    service, db_mock, user_factory, case, expected
+):
     actor = user_factory()
     rental = rental_for(actor, ids=[uuid4()])
     locked = rental_for(actor, ids=[rental.items[0].copy_id])
     locked.id = rental.id
-    if case == 'missing':
+    if case == "missing":
         service.repo.get_for_update.return_value = None
     else:
         service.repo.get_for_update.return_value = locked
-    if case == 'owner_changed':
+    if case == "owner_changed":
         locked.user_id = uuid4()
-    if case == 'already_returned':
+    if case == "already_returned":
         locked.returned_at = datetime.now(UTC)
-    if case == 'missing_copy':
+    if case == "missing_copy":
         service.repo.get_copies_by_ids_for_update.return_value = []
-    if case == 'copy_unavailable':
+    if case == "copy_unavailable":
         service.repo.get_copies_by_ids_for_update.return_value = [
             MovieCopy(id=rental.items[0].copy_id, status=MovieCopyStatus.MAINTENANCE)
         ]
@@ -228,7 +252,7 @@ def test_return_commit_failure_rolls_back(service, db_mock, user_factory):
     service.repo.get_copies_by_ids_for_update.return_value = [
         MovieCopy(id=rental.items[0].copy_id, status=MovieCopyStatus.RENTED)
     ]
-    db_mock.commit.side_effect = RuntimeError('db unavailable')
+    db_mock.commit.side_effect = RuntimeError("db unavailable")
     with pytest.raises(RuntimeError):
         service.return_rental(rental, actor)
     db_mock.rollback.assert_called_once()

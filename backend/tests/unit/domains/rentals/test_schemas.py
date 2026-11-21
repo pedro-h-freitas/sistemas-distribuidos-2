@@ -13,7 +13,7 @@ def test_rental_create_accepts_multiple_uuid():
     assert RentalCreate(copy_ids=[str(x) for x in ids]).copy_ids == ids
 
 
-@pytest.mark.parametrize('ids', [[], ['not-a-uuid']])
+@pytest.mark.parametrize("ids", [[], ["not-a-uuid"]])
 def test_rental_create_rejects_empty_or_invalid(ids):
     with pytest.raises(ValidationError):
         RentalCreate(copy_ids=ids)
@@ -26,8 +26,12 @@ def test_rental_create_does_not_reject_duplicates_in_schema():
 
 def test_read_schema_from_orm_and_page():
     rental_id, user_id, copy_id = uuid4(), uuid4(), uuid4()
-    rental = Rental(id=rental_id, user_id=user_id, rented_at=datetime.now(UTC),
-                    items=[RentalItem(id=uuid4(), rental_id=rental_id, copy_id=copy_id)])
+    rental = Rental(
+        id=rental_id,
+        user_id=user_id,
+        rented_at=datetime.now(UTC),
+        items=[RentalItem(id=uuid4(), rental_id=rental_id, copy_id=copy_id)],
+    )
     read = RentalRead.model_validate(rental)
     assert read.id == rental_id
     assert read.items[0].copy_id == copy_id

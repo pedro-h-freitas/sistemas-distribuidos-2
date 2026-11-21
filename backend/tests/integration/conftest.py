@@ -9,8 +9,8 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import get_session
 from app.core.models import Base
 from app.domains.auth.models import AuthSession  # noqa: F401
-from app.domains.rentals.models import Rental, RentalItem # noqa: F401
 from app.domains.movies.models import Movie, MovieCopy  # noqa: F401
+from app.domains.rentals.models import Rental, RentalItem  # noqa: F401
 from app.domains.users.models import AppUser  # noqa: F401
 from app.main import app
 

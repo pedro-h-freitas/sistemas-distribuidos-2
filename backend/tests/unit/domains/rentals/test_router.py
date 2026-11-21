@@ -22,7 +22,10 @@ def test_create_route_delegates(user_factory):
 
 def test_list_mine_route_delegates(user_factory):
     actor, service = user_factory(), Mock()
-    assert list_my_rentals(actor, service, page=2, page_size=5) is service.list_mine.return_value
+    assert (
+        list_my_rentals(actor, service, page=2, page_size=5)
+        is service.list_mine.return_value
+    )
     service.list_mine.assert_called_once_with(actor, page=2, page_size=5)
 
 
@@ -34,9 +37,9 @@ def test_active_mine_route_delegates(user_factory):
 
 def test_list_all_route_delegates():
     service = Mock()
-    result = list_rentals(None, service, page=3, page_size=10, rental_status='returned')
+    result = list_rentals(None, service, page=3, page_size=10, rental_status="returned")
     assert result is service.list_all.return_value
-    service.list_all.assert_called_once_with(page=3, page_size=10, status='returned')
+    service.list_all.assert_called_once_with(page=3, page_size=10, status="returned")
 
 
 def test_get_route_returns_authorized_dependency():
