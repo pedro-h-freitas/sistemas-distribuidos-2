@@ -1,4 +1,5 @@
 from datetime import date
+from typing import TYPE_CHECKING
 from uuid import UUID
 
 from sqlalchemy import (
@@ -21,6 +22,9 @@ from app.core.models import (
 )
 
 from .enums import MovieCopyStatus
+
+if TYPE_CHECKING:
+    from app.domains.rentals.models import RentalItem
 
 
 class Movie(Base, TimestampMixin, SoftDeleteMixin):
@@ -87,6 +91,10 @@ class MovieCopy(Base, TimestampMixin, SoftDeleteMixin):
     movie: Mapped["Movie"] = relationship(
         "Movie",
         back_populates="copies",
+    )
+    rental_items: Mapped[list["RentalItem"]] = relationship(
+        "RentalItem",
+        back_populates="copy",
     )
 
     __table_args__ = (Index("ix_movie_copies_movie_id_status", "movie_id", "status"),)

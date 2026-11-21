@@ -9,6 +9,7 @@ from .enums import UserRole
 
 if TYPE_CHECKING:
     from app.domains.auth.models import AuthSession
+    from app.domains.rentals.models import Rental
 
 
 class AppUser(Base, TimestampMixin, SoftDeleteMixin):
@@ -28,4 +29,8 @@ class AppUser(Base, TimestampMixin, SoftDeleteMixin):
         "AuthSession",
         back_populates="user",
         passive_deletes=True,
+    )
+    rentals: Mapped[list["Rental"]] = relationship(
+        "Rental",
+        back_populates="user",
     )
