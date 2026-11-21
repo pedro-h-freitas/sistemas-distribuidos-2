@@ -1,4 +1,5 @@
-from unittest.mock import patch
+from datetime import UTC, datetime
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
@@ -13,45 +14,74 @@ from app.domains.movies.exceptions import CopyNotFoundError, MovieNotFoundError
 from app.domains.movies.models import Movie, MovieCopy
 
 
-def test_get_movie_returns_active(db_mock):
+def test_get_movie_returns_active():
     movie = Movie(id=uuid4(), title="Filme")
-    with patch("app.domains.movies.dependencies.MovieRepository") as repo:
-        repo.return_value.get.return_value = movie
-        assert get_movie(movie.id, db_mock) is movie
-        repo.return_value.get.assert_called_once_with(movie.id)
+    service = MagicMock()
+    service.get.return_value = movie
+
+    assert get_movie(movie.id, service) is movie
+    service.get.assert_called_once_with(movie.id)
 
 
-@pytest.mark.parametrize("deleted", [False, True])
-def test_get_movie_rejects_missing_or_deleted(db_mock, deleted):
-    movie = Movie(id=uuid4(), title="Filme") if deleted else None
-    if movie:
-        from datetime import UTC, datetime
+def test_get_movie_rejects_missing():
+    service = MagicMock()
+    movie_id = uuid4()
+    service.get.side_effect = MovieNotFoundError()
 
-        movie.deleted_at = datetime.now(UTC)
-    with patch("app.domains.movies.dependencies.MovieRepository") as repo:
-        repo.return_value.get.return_value = movie
-        with pytest.raises(MovieNotFoundError):
-            get_movie(uuid4(), db_mock)
+    with pytest.raises(MovieNotFoundError):
+        get_movie(movie_id, service)
+
+    service.get.assert_called_once_with(movie_id)
 
 
-def test_get_copy_returns_active(db_mock):
+def test_get_movie_rejects_deleted():
+    movie = Movie(
+        id=uuid4(),
+        title="Filme",
+        deleted_at=datetime.now(UTC),
+    )
+    service = MagicMock()
+    service.get.return_value = movie
+
+    with pytest.raises(MovieNotFoundError):
+        get_movie(movie.id, service)
+
+    service.get.assert_called_once_with(movie.id)
+
+
+def test_get_copy_returns_active():
     copy = MovieCopy(id=uuid4(), movie_id=uuid4())
-    with patch("app.domains.movies.dependencies.MovieCopyRepository") as repo:
-        repo.return_value.get.return_value = copy
-        assert get_movie_copy(copy.id, db_mock) is copy
+    service = MagicMock()
+    service.get.return_value = copy
+
+    assert get_movie_copy(copy.id, service) is copy
+    service.get.assert_called_once_with(copy.id)
 
 
-@pytest.mark.parametrize("deleted", [False, True])
-def test_get_copy_rejects_missing_or_deleted(db_mock, deleted):
-    copy = MovieCopy(id=uuid4(), movie_id=uuid4()) if deleted else None
-    if copy:
-        from datetime import UTC, datetime
+def test_get_copy_rejects_missing():
+    service = MagicMock()
+    copy_id = uuid4()
+    service.get.side_effect = CopyNotFoundError()
 
-        copy.deleted_at = datetime.now(UTC)
-    with patch("app.domains.movies.dependencies.MovieCopyRepository") as repo:
-        repo.return_value.get.return_value = copy
-        with pytest.raises(CopyNotFoundError):
-            get_movie_copy(uuid4(), db_mock)
+    with pytest.raises(CopyNotFoundError):
+        get_movie_copy(copy_id, service)
+
+    service.get.assert_called_once_with(copy_id)
+
+
+def test_get_copy_rejects_deleted():
+    copy = MovieCopy(
+        id=uuid4(),
+        movie_id=uuid4(),
+        deleted_at=datetime.now(UTC),
+    )
+    service = MagicMock()
+    service.get.return_value = copy
+
+    with pytest.raises(CopyNotFoundError):
+        get_movie_copy(copy.id, service)
+
+    service.get.assert_called_once_with(copy.id)
 
 
 def test_service_dependencies_use_same_session(db_mock):
