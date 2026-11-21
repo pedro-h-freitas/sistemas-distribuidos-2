@@ -6,6 +6,7 @@ from alembic import context
 from app.core.config import settings
 from app.core.models import Base
 from app.domains.auth.models import AuthSession  # noqa: F401
+from app.domains.movies.models import Movie, MovieCopy  # noqa: F401
 from app.domains.users.models import AppUser  # noqa: F401
 
 # this is the Alembic Config object, which provides
