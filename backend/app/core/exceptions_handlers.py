@@ -67,7 +67,14 @@ async def authentication_handler(
     request: Request,
     exc: AuthenticationError,
 ) -> JSONResponse:
-    return build_error_response(exc, status.HTTP_401_UNAUTHORIZED)
+    response = build_error_response(
+        exc,
+        status.HTTP_401_UNAUTHORIZED,
+    )
+
+    response.headers["WWW-Authenticate"] = "Bearer"
+
+    return response
 
 
 async def authorization_handler(
