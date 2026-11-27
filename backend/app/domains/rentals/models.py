@@ -96,6 +96,10 @@ class RentalItem(Base):
         "MovieCopy",
     )
 
+    @property
+    def movie_title(self) -> str:
+        return self.copy.movie.title
+
     __table_args__ = (
         UniqueConstraint(
             "rental_id",

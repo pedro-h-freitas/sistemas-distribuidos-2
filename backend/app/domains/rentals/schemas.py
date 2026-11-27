@@ -16,6 +16,7 @@ class RentalItemRead(APIModel):
     id: UUID
     rental_id: UUID
     copy_id: UUID
+    movie_title: str | None = None
 
 
 class RentalRead(APIModel):

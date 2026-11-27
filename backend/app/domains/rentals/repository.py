@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.domains.movies.models import Movie, MovieCopy
 from app.domains.users.models import AppUser
 
-from .models import Rental
+from .models import Rental, RentalItem
 
 
 class RentalRepository:
@@ -19,7 +19,7 @@ class RentalRepository:
     def get_by_id(self, rental_id: UUID) -> Rental | None:
         stmt = (
             select(Rental)
-            .options(selectinload(Rental.items))
+            .options(selectinload(Rental.items).selectinload(RentalItem.copy).selectinload(MovieCopy.movie))
             .where(Rental.id == rental_id)
         )
         return self.db.scalar(stmt)
@@ -36,7 +36,7 @@ class RentalRepository:
     def get_active_by_user(self, user_id: UUID) -> Rental | None:
         stmt = (
             select(Rental)
-            .options(selectinload(Rental.items))
+            .options(selectinload(Rental.items).selectinload(RentalItem.copy).selectinload(MovieCopy.movie))
             .where(Rental.user_id == user_id, Rental.returned_at.is_(None))
         )
         return self.db.scalar(stmt)
@@ -94,7 +94,7 @@ class RentalRepository:
             or 0
         )
         stmt = (
-            base.options(selectinload(Rental.items))
+            base.options(selectinload(Rental.items).selectinload(RentalItem.copy).selectinload(MovieCopy.movie))
             .order_by(Rental.rented_at.desc(), Rental.id.desc())
             .limit(page_size)
             .offset((page - 1) * page_size)
