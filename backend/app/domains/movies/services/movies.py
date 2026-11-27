@@ -47,7 +47,7 @@ class MovieService:
         return movie
 
     def create(self, data: MovieCreate) -> Movie:
-        movie = Movie(**data.model_dump())
+        movie = Movie(**data.model_dump(by_alias=False))
         try:
             self.movies.add(movie)
             self.db.commit()
@@ -59,7 +59,7 @@ class MovieService:
 
     def update(self, movie: Movie, data: MovieUpdate) -> Movie:
         try:
-            for name, value in data.model_dump(exclude_unset=True).items():
+            for name, value in data.model_dump(exclude_unset=True, by_alias=False).items():
                 setattr(movie, name, value)
             self.db.commit()
             self.db.refresh(movie)
