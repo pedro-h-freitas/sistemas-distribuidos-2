@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Query, status
 
-from app.domains.auth.dependencies import Employee
+from app.domains.auth.dependencies import CurrentUser, Employee
 
+from app.domains.users.enums import UserRole
+
+from ..enums import MovieCopyStatus
 from ..dependencies import MovieDep, MovieServiceDep
 from ..schemas import (
     MovieCopiesCreate,
@@ -57,8 +60,11 @@ def delete_movie(movie: MovieDep, service: MovieServiceDep, _: Employee) -> None
 
 
 @router.get("/{movie_id}/copies", response_model=list[MovieCopyRead])
-def get_movie_copies(movie: MovieDep, service: MovieServiceDep, _: Employee):
-    return service.list_copies(movie)
+def get_movie_copies(movie: MovieDep, service: MovieServiceDep, user: CurrentUser):
+    copies = service.list_copies(movie)
+    if user.role == UserRole.EMPLOYEE:
+        return copies
+    return [copy for copy in copies if copy.status == MovieCopyStatus.AVAILABLE]
 
 
 @router.post(
