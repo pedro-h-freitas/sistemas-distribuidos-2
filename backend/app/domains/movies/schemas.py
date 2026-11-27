@@ -1,12 +1,14 @@
 from datetime import date
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import ConfigDict, Field, model_validator
+
+from app.core.schemas import APIModel
 
 from .enums import MovieCopyStatus
 
 
-class MovieCreate(BaseModel):
+class MovieCreate(APIModel):
     title: str = Field(min_length=1, max_length=255)
     description: str | None = None
     release_date: date | None = None
@@ -14,7 +16,7 @@ class MovieCreate(BaseModel):
     genre: str | None = Field(default=None, max_length=100)
 
 
-class MovieUpdate(BaseModel):
+class MovieUpdate(APIModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
     description: str | None = None
     release_date: date | None = None
@@ -34,14 +36,14 @@ class MovieRead(MovieCreate):
     id: UUID
 
 
-class MoviePage(BaseModel):
+class MoviePage(APIModel):
     items: list[MovieRead]
     total: int
     page: int
     page_size: int
 
 
-class MovieCopyCreate(BaseModel):
+class MovieCopyCreate(APIModel):
     status: MovieCopyStatus = MovieCopyStatus.AVAILABLE
 
 
@@ -49,11 +51,11 @@ class MovieCopiesCreate(MovieCopyCreate):
     quantity: int = Field(default=1, ge=1, le=100)
 
 
-class MovieCopyUpdate(BaseModel):
+class MovieCopyUpdate(APIModel):
     status: MovieCopyStatus | None = None
 
 
-class MovieCopyRead(BaseModel):
+class MovieCopyRead(APIModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID

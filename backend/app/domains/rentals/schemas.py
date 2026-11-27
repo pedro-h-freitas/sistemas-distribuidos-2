@@ -1,14 +1,16 @@
 from datetime import datetime
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import ConfigDict, Field
+
+from app.core.schemas import APIModel
 
 
-class RentalCreate(BaseModel):
+class RentalCreate(APIModel):
     copy_ids: list[UUID] = Field(min_length=1)
 
 
-class RentalItemRead(BaseModel):
+class RentalItemRead(APIModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -16,7 +18,7 @@ class RentalItemRead(BaseModel):
     copy_id: UUID
 
 
-class RentalRead(BaseModel):
+class RentalRead(APIModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
@@ -26,7 +28,7 @@ class RentalRead(BaseModel):
     items: list[RentalItemRead]
 
 
-class RentalPage(BaseModel):
+class RentalPage(APIModel):
     items: list[RentalRead]
     total: int
     page: int
