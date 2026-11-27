@@ -72,7 +72,9 @@ def test_create_and_return_changes_copy_status(rental_client, rental_setup):
     )
     assert response.status_code == 200, response.text
     assert response.json()["returnedAt"] is not None
-    assert all(item["movieTitle"] == "Filme integração" for item in response.json()["items"])
+    assert all(
+        item["movieTitle"] == "Filme integração" for item in response.json()["items"]
+    )
     with sessionmaker(bind=rental_client.app.state.test_engine)() as session:
         copies = session.scalars(select(MovieCopy)).all()
         assert all(c.status.value == "available" for c in copies)

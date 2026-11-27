@@ -165,15 +165,21 @@ def test_customer_cannot_manage_copies(
     assert movie_client.delete(path, headers=customer).status_code == 403
 
 
-def test_copy_listing_by_role(movie_client, create_movie, employee_token, register_user, login_user):
+def test_copy_listing_by_role(
+    movie_client, create_movie, employee_token, register_user, login_user
+):
     movie = create_movie()
     path = f"{BASE}/movies/{movie['id']}/copies"
     staff = auth(employee_token)
     available = movie_client.post(path, json={"quantity": 2}, headers=staff).json()
-    maintenance = movie_client.post(path, json={"status": "maintenance"}, headers=staff).json()[0]
+    maintenance = movie_client.post(
+        path, json={"status": "maintenance"}, headers=staff
+    ).json()[0]
     register_user()
     customer = auth(login_user()["accessToken"])
-    rented = movie_client.post(f"{BASE}/rentals/", json={"copyIds": [available[0]["id"]]}, headers=customer)
+    rented = movie_client.post(
+        f"{BASE}/rentals/", json={"copyIds": [available[0]["id"]]}, headers=customer
+    )
     assert rented.status_code == 201, rented.text
     assert movie_client.get(path).status_code == 401
     result = movie_client.get(path, headers=customer)
@@ -182,5 +188,7 @@ def test_copy_listing_by_role(movie_client, create_movie, employee_token, regist
     result = movie_client.get(path, headers=staff)
     assert result.status_code == 200
     assert {x["id"]: x["status"] for x in result.json()} == {
-        available[0]["id"]: "rented", available[1]["id"]: "available", maintenance["id"]: "maintenance"
+        available[0]["id"]: "rented",
+        available[1]["id"]: "available",
+        maintenance["id"]: "maintenance",
     }

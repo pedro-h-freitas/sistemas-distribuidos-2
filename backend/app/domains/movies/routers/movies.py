@@ -1,11 +1,10 @@
 from fastapi import APIRouter, Query, status
 
 from app.domains.auth.dependencies import CurrentUser, Employee
-
 from app.domains.users.enums import UserRole
 
-from ..enums import MovieCopyStatus
 from ..dependencies import MovieDep, MovieServiceDep
+from ..enums import MovieCopyStatus
 from ..schemas import (
     MovieCopiesCreate,
     MovieCopyRead,

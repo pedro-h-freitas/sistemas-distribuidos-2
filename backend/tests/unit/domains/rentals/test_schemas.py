@@ -31,8 +31,14 @@ def test_read_schema_from_orm_and_page():
         id=rental_id,
         user_id=user_id,
         rented_at=datetime.now(UTC),
-        items=[RentalItem(id=uuid4(), rental_id=rental_id, copy_id=copy_id,
-                          copy=MovieCopy(id=copy_id, movie=Movie(title="Filme teste")))],
+        items=[
+            RentalItem(
+                id=uuid4(),
+                rental_id=rental_id,
+                copy_id=copy_id,
+                copy=MovieCopy(id=copy_id, movie=Movie(title="Filme teste")),
+            )
+        ],
     )
     read = RentalRead.model_validate(rental)
     assert read.id == rental_id
