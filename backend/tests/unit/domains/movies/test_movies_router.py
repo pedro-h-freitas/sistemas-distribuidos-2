@@ -1,6 +1,8 @@
 from unittest.mock import Mock
 from uuid import uuid4
 
+from app.domains.movies.enums import MovieCopyStatus
+from app.domains.users.enums import UserRole
 from app.domains.movies.models import Movie, MovieCopy
 from app.domains.movies.routers import movies as movie_routes
 from app.domains.movies.schemas import (
@@ -40,7 +42,16 @@ def test_movie_route_delegations():
     )
     movie_routes.delete_movie(movie, service, None)
     service.disable.assert_called_once_with(movie)
-    assert movie_routes.get_movie_copies(movie, service, None) == [copy]
+    assert movie_routes.get_movie_copies(movie, service, Mock(role=UserRole.EMPLOYEE)) == [copy]
     assert movie_routes.create_movie_copies(
         movie, MovieCopiesCreate(quantity=1), service, None
     ) == [copy]
+
+
+def test_customer_only_sees_available_copies():
+    movie = Movie(id=uuid4(), title="Filme")
+    copies = [MovieCopy(id=uuid4(), movie_id=movie.id, status=status) for status in MovieCopyStatus]
+    service = Mock()
+    service.list_copies.return_value = copies
+    assert movie_routes.get_movie_copies(movie, service, Mock(role=UserRole.CUSTOMER)) == [copies[0]]
+    assert movie_routes.get_movie_copies(movie, service, Mock(role=UserRole.EMPLOYEE)) == copies

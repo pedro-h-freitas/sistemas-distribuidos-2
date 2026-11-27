@@ -100,4 +100,4 @@ def employee_token(client, register_user, login_user):
             .values(role=UserRole.EMPLOYEE)
         )
         session.commit()
-    return login_user(email="staff@example.com")["access_token"]
+    return login_user(email="staff@example.com")["accessToken"]

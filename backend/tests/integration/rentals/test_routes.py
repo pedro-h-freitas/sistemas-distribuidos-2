@@ -6,8 +6,6 @@ from sqlalchemy.orm import sessionmaker
 
 from app.domains.movies.enums import MovieCopyStatus
 from app.domains.movies.models import Movie, MovieCopy  # registra tabelas
-from app.domains.rentals.router import router as rental_router
-from app.main import app
 
 BASE = "/api/v1"
 
@@ -18,24 +16,15 @@ def auth(token):
 
 @pytest.fixture
 def rental_client(client):
-    """Não modifica os conftests nem duplica a montagem do router."""
-    old_count = len(app.router.routes)
-    if not any(
-        getattr(r, "path", "").startswith(BASE + "/rentals") for r in app.router.routes
-    ):
-        app.include_router(rental_router, prefix=BASE)
-    try:
-        yield client
-    finally:
-        del app.router.routes[old_count:]
+    return client
 
 
 @pytest.fixture
 def rental_setup(rental_client, register_user, login_user, employee_token):
     customer = register_user(email="renter@example.com")
     other = register_user(email="other@example.com")
-    token = login_user(email="renter@example.com")["access_token"]
-    other_token = login_user(email="other@example.com")["access_token"]
+    token = login_user(email="renter@example.com")["accessToken"]
+    other_token = login_user(email="other@example.com")["accessToken"]
     with sessionmaker(bind=rental_client.app.state.test_engine)() as session:
         movie = Movie(title="Filme integração")
         session.add(movie)
@@ -67,9 +56,10 @@ def test_create_and_return_changes_copy_status(rental_client, rental_setup):
     response = create(rental_client, rental_setup, ids)
     assert response.status_code == 201, response.text
     rental = response.json()
-    assert rental["user_id"] == rental_setup["customer"]["id"]
-    assert {x["copy_id"] for x in rental["items"]} == set(ids)
-    assert rental["returned_at"] is None
+    assert rental["userId"] == rental_setup["customer"]["id"]
+    assert {x["copyId"] for x in rental["items"]} == set(ids)
+    assert rental["returnedAt"] is None
+    assert all(item["movieTitle"] == "Filme integração" for item in rental["items"])
     with sessionmaker(bind=rental_client.app.state.test_engine)() as session:
         assert {
             str(c.id)
@@ -81,7 +71,8 @@ def test_create_and_return_changes_copy_status(rental_client, rental_setup):
         f"{BASE}/rentals/{rental['id']}/return", headers=auth(rental_setup["token"])
     )
     assert response.status_code == 200, response.text
-    assert response.json()["returned_at"] is not None
+    assert response.json()["returnedAt"] is not None
+    assert all(item["movieTitle"] == "Filme integração" for item in response.json()["items"])
     with sessionmaker(bind=rental_client.app.state.test_engine)() as session:
         copies = session.scalars(select(MovieCopy)).all()
         assert all(c.status.value == "available" for c in copies)
@@ -107,6 +98,8 @@ def test_active_rental_blocks_second_and_lists(rental_client, rental_setup):
         BASE + "/rentals/me/active", headers=auth(rental_setup["token"])
     )
     assert active.status_code == 200 and active.json()["id"] == created.json()["id"]
+    assert mine.json()["items"][0]["items"][0]["movieTitle"] == "Filme integração"
+    assert active.json()["items"][0]["movieTitle"] == "Filme integração"
     assert (
         rental_client.get(
             BASE + "/rentals/me/active", headers=auth(rental_setup["other_token"])

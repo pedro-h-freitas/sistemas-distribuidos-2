@@ -140,3 +140,13 @@ def test_create_copies_rolls_back(movie_service, movie):
     with pytest.raises(RuntimeError):
         movie_service.create_copies(movie, MovieCopiesCreate(quantity=2))
     movie_service.db.rollback.assert_called_once()
+
+
+def test_update_movie_maps_camel_case_to_orm_attributes(movie_service, movie):
+    from datetime import date
+
+    result = movie_service.update(movie, MovieUpdate(durationMinutes=110, releaseDate='2020-05-01'))
+    assert result.duration_minutes == 110
+    assert result.release_date == date(2020, 5, 1)
+    assert not hasattr(result, 'durationMinutes')
+    assert not hasattr(result, 'releaseDate')

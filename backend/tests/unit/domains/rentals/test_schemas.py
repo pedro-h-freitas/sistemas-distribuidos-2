@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 from pydantic import ValidationError
 
+from app.domains.movies.models import Movie, MovieCopy
 from app.domains.rentals.models import Rental, RentalItem
 from app.domains.rentals.schemas import RentalCreate, RentalPage, RentalRead
 
@@ -30,11 +31,14 @@ def test_read_schema_from_orm_and_page():
         id=rental_id,
         user_id=user_id,
         rented_at=datetime.now(UTC),
-        items=[RentalItem(id=uuid4(), rental_id=rental_id, copy_id=copy_id)],
+        items=[RentalItem(id=uuid4(), rental_id=rental_id, copy_id=copy_id,
+                          copy=MovieCopy(id=copy_id, movie=Movie(title="Filme teste")))],
     )
     read = RentalRead.model_validate(rental)
     assert read.id == rental_id
     assert read.items[0].copy_id == copy_id
+    assert read.items[0].movie_title == "Filme teste"
+    assert read.model_dump(by_alias=True)["items"][0]["movieTitle"] == "Filme teste"
     assert read.returned_at is None
     page = RentalPage(items=[read], total=1, page=1, page_size=20)
     assert page.total == len(page.items) == 1

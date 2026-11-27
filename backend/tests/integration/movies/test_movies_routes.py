@@ -2,26 +2,13 @@ from uuid import uuid4
 
 import pytest
 
-from app.domains.movies.routers import router as movies_router
-from app.main import app
 
 BASE = "/api/v1"
 
 
 @pytest.fixture
 def movie_client(client):
-    # O app.zip fornecido ainda não inclui movies no core/api_router.py.
-    # Monta as rotas só neste teste; não modifica conftest nem código de produção.
-    previous_count = len(app.router.routes)
-    if not any(
-        getattr(route, "path", "").startswith(f"{BASE}/movies")
-        for route in app.router.routes
-    ):
-        app.include_router(movies_router, prefix=BASE)
-    try:
-        yield client
-    finally:
-        del app.router.routes[previous_count:]
+    return client
 
 
 @pytest.fixture
@@ -101,12 +88,11 @@ def test_customer_cannot_manage_movies(
 ):
     movie = create_movie()
     register_user()
-    token = login_user()["access_token"]
+    token = login_user()["accessToken"]
     paths = [
         ("post", f"{BASE}/movies/", {"title": "Outro"}),
         ("patch", f"{BASE}/movies/{movie['id']}", {"title": "Outro"}),
         ("delete", f"{BASE}/movies/{movie['id']}", None),
-        ("get", f"{BASE}/movies/{movie['id']}/copies", None),
         ("post", f"{BASE}/movies/{movie['id']}/copies", {"quantity": 1}),
     ]
     for method, path, data in paths:
@@ -129,7 +115,7 @@ def test_employee_crud_and_soft_delete(movie_client, create_movie, employee_toke
     )
     assert updated.status_code == 200, updated.text
     assert updated.json()["title"] == "Depois"
-    assert updated.json()["duration_minutes"] == 90
+    assert updated.json()["durationMinutes"] == 90
     deleted = movie_client.delete(path, headers=auth(employee_token))
     assert deleted.status_code == 204
     assert movie_client.get(path).status_code == 404

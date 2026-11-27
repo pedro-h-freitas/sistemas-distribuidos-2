@@ -6,26 +6,13 @@ from sqlalchemy.orm import sessionmaker
 
 from app.domains.movies.enums import MovieCopyStatus
 from app.domains.movies.models import MovieCopy  # registra tabelas antes do create_all
-from app.domains.movies.routers import router as movies_router
-from app.main import app
 
 BASE = "/api/v1"
 
 
 @pytest.fixture
 def movie_client(client):
-    # O app.zip fornecido ainda não inclui movies no core/api_router.py.
-    # Monta as rotas só neste teste; não modifica conftest nem código de produção.
-    previous_count = len(app.router.routes)
-    if not any(
-        getattr(route, "path", "").startswith(f"{BASE}/movies")
-        for route in app.router.routes
-    ):
-        app.include_router(movies_router, prefix=BASE)
-    try:
-        yield client
-    finally:
-        del app.router.routes[previous_count:]
+    return client
 
 
 @pytest.fixture
@@ -166,7 +153,7 @@ def test_customer_cannot_manage_copies(
         f"{BASE}/movies/{movie['id']}/copies", json={}, headers=auth(employee_token)
     ).json()[0]
     register_user()
-    customer = auth(login_user()["access_token"])
+    customer = auth(login_user()["accessToken"])
     path = f"{BASE}/copies/{created['id']}"
     assert movie_client.get(path, headers=customer).status_code == 403
     assert (
@@ -176,3 +163,24 @@ def test_customer_cannot_manage_copies(
         == 403
     )
     assert movie_client.delete(path, headers=customer).status_code == 403
+
+
+def test_copy_listing_by_role(movie_client, create_movie, employee_token, register_user, login_user):
+    movie = create_movie()
+    path = f"{BASE}/movies/{movie['id']}/copies"
+    staff = auth(employee_token)
+    available = movie_client.post(path, json={"quantity": 2}, headers=staff).json()
+    maintenance = movie_client.post(path, json={"status": "maintenance"}, headers=staff).json()[0]
+    register_user()
+    customer = auth(login_user()["accessToken"])
+    rented = movie_client.post(f"{BASE}/rentals/", json={"copyIds": [available[0]["id"]]}, headers=customer)
+    assert rented.status_code == 201, rented.text
+    assert movie_client.get(path).status_code == 401
+    result = movie_client.get(path, headers=customer)
+    assert result.status_code == 200
+    assert [x["id"] for x in result.json()] == [available[1]["id"]]
+    result = movie_client.get(path, headers=staff)
+    assert result.status_code == 200
+    assert {x["id"]: x["status"] for x in result.json()} == {
+        available[0]["id"]: "rented", available[1]["id"]: "available", maintenance["id"]: "maintenance"
+    }

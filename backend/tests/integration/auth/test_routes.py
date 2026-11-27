@@ -9,7 +9,7 @@ def test_register_login_get_me(client, register_user, login_user):
     user = register_user()
     tokens = login_user()
     response = client.get(
-        "/api/v1/users/me", headers=auth_header(tokens["access_token"])
+        "/api/v1/users/me", headers=auth_header(tokens["accessToken"])
     )
     assert response.status_code == 200, response.text
     assert response.json()["id"] == user["id"]
@@ -63,13 +63,13 @@ def test_refresh_rotates_token_and_rejects_previous_refresh(
     register_user()
     tokens = login_user()
     response = client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+        "/api/v1/auth/refresh", json={"refresh_token": tokens["refreshToken"]}
     )
     assert response.status_code == 200, response.text
     new_tokens = response.json()
-    assert new_tokens["refresh_token"] != tokens["refresh_token"]
+    assert new_tokens["refreshToken"] != tokens["refreshToken"]
     replay = client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+        "/api/v1/auth/refresh", json={"refresh_token": tokens["refreshToken"]}
     )
     assert replay.status_code == 401
     assert replay.json()["error"]["code"] == "invalid_token"
@@ -79,19 +79,19 @@ def test_logout_invalidates_access_and_refresh(client, register_user, login_user
     register_user()
     tokens = login_user()
     response = client.post(
-        "/api/v1/auth/logout", headers=auth_header(tokens["access_token"])
+        "/api/v1/auth/logout", headers=auth_header(tokens["accessToken"])
     )
     assert response.status_code == 200
     assert response.json()["detail"] == "Sessão encerrada"
     assert (
         client.get(
-            "/api/v1/users/me", headers=auth_header(tokens["access_token"])
+            "/api/v1/users/me", headers=auth_header(tokens["accessToken"])
         ).status_code
         == 401
     )
     assert (
         client.post(
-            "/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}
+            "/api/v1/auth/refresh", json={"refresh_token": tokens["refreshToken"]}
         ).status_code
         == 401
     )
@@ -112,7 +112,7 @@ def test_refresh_rejects_access_token(client, register_user, login_user):
     register_user()
     tokens = login_user()
     response = client.post(
-        "/api/v1/auth/refresh", json={"refresh_token": tokens["access_token"]}
+        "/api/v1/auth/refresh", json={"refresh_token": tokens["accessToken"]}
     )
     assert response.status_code == 401
 

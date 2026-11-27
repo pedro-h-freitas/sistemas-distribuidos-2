@@ -7,7 +7,7 @@ def headers(token):
 
 def test_customer_cannot_manage_users(client, register_user, login_user):
     register_user()
-    token = login_user()["access_token"]
+    token = login_user()["accessToken"]
     for route in ["/api/v1/users/", f"/api/v1/users/{uuid4()}"]:
         response = client.get(route, headers=headers(token))
         assert response.status_code == 403
@@ -26,7 +26,7 @@ def test_customer_cannot_manage_users(client, register_user, login_user):
 
 def test_customer_can_update_own_profile(client, register_user, login_user):
     register_user()
-    token = login_user()["access_token"]
+    token = login_user()["accessToken"]
     response = client.patch(
         "/api/v1/users/me",
         json={"name": "Nome Novo", "email": "NEW@EXAMPLE.COM"},
@@ -98,7 +98,7 @@ def test_deleted_account_cannot_use_existing_token(
     client, register_user, login_user, employee_token
 ):
     user = register_user()
-    token = login_user()["access_token"]
+    token = login_user()["accessToken"]
     response = client.delete(
         f"/api/v1/users/{user['id']}", headers=headers(employee_token)
     )
