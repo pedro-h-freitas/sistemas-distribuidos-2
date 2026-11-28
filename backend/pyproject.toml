@@ -1,0 +1,53 @@
+[project]
+name = "backend"
+version = "0.1.0"
+description = ""
+authors = [
+    {name = "Pedro Freitas",email = "phfreitas@ges.inatel.br"}
+]
+license = {text = "MIT"}
+readme = "../README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi (>=0.141.1,<0.142.0)",
+    "uvicorn (>=0.52.1,<0.53.0)",
+    "sqlalchemy (>=2.1.6,<3.0.0)",
+    "psycopg[binary] (>=3.3.6,<4.0.0)",
+    "alembic (>=1.20.1,<2.0.0)",
+    "pydantic-settings (>=2.16.2,<3.0.0)",
+    "argon2-cffi (>=25.1.0,<26.0.0)",
+    "pyjwt (>=2.15.1,<3.0.0)",
+    "email-validator (>=2.4.0,<3.0.0)"
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^9.1.1"
+ruff = "^0.16.2"
+httpx2 = "^2.13.0"
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 88
+target-version = "py313"
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes (erros de sintaxe e imports não usados)
+    "I",    # isort (ordenação automática e padronizada de imports)
+    "UP",   # pyupgrade (garante sintaxe moderna de Python 3.13+)
+    "B"     # flake8-bugbear (pega bugs comuns)
+]
+ignore = []
