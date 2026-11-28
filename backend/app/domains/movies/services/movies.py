@@ -59,7 +59,9 @@ class MovieService:
 
     def update(self, movie: Movie, data: MovieUpdate) -> Movie:
         try:
-            for name, value in data.model_dump(exclude_unset=True, by_alias=False).items():
+            for name, value in data.model_dump(
+                exclude_unset=True, by_alias=False
+            ).items():
                 setattr(movie, name, value)
             self.db.commit()
             self.db.refresh(movie)
