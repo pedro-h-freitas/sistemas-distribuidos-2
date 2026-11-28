@@ -10,10 +10,14 @@ on:
       - "backend/**"
       - ".github/workflows/ci-backend.yml"
 
+permissions:
+  contents: read
+
 jobs:
   lint-and-format:
     name: Ruff (Lint & Format)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     defaults:
       run:
@@ -45,6 +49,7 @@ jobs:
   tests:
     name: Pytest
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       POSTGRES_USER: user_example
       POSTGRES_PASSWORD: test_password
@@ -52,6 +57,9 @@ jobs:
       POSTGRES_DB: db_example
       POSTGRES_TEST_DB: db_example_test
       POSTGRES_PORT: 5432
+      JWT_SECRET_KEY: ci-only-test-secret-not-for-production
+      ACCESS_TOKEN_MINUTES: 30
+      REFRESH_TOKEN_DAYS: 7
 
     services:
       postgres:
@@ -94,6 +102,17 @@ jobs:
         env:
           PGPASSWORD: test_password
 
+      - name: Validate Alembic Migrations on PostgreSQL
+        run: poetry run alembic upgrade head
+
       - name: Run tests
-        run: poetry run pytest
-      
+        run: poetry run pytest --junitxml=pytest-results.xml
+
+      - name: Upload Pytest Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-pytest-results
+          path: backend/pytest-results.xml
+          if-no-files-found: ignore
+          retention-days: 7
