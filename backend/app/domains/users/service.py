@@ -129,6 +129,10 @@ class UserService:
 
 
 def main():
+    from app.domains.auth.models import AuthSession  # noqa: F401
+    from app.domains.movies.models import Movie, MovieCopy  # noqa: F401
+    from app.domains.rentals.models import Rental, RentalItem  # noqa: F401
+
     with SessionLocal() as db:
         service = UserService(db)
 
